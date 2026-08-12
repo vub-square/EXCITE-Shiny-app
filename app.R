@@ -107,7 +107,7 @@ ui <- fluidPage(
           tags$h4("Key Features", style = "color:#003399"),
           tags$ul(
             tags$li("Interactive data import and management options."),
-            tags$li("Two- and Three-Way ANOVA modeling with clear visualizations."),
+            tags$li("Two- and Three-Way ANOVA modeling with clear visualisations."),
             tags$li("Decision tree exploration to uncover complex interactions."),
             tags$li("Dynamic report generation in multiple formats (HTML, PDF, Word).")
           ),
@@ -391,7 +391,7 @@ ui <- fluidPage(
         sidebarPanel(
           width = 3,
           tags$p(
-            strong("This tab provides an interactive approach to explore complex interactions in your dataset using decision trees. Decision trees can help confirm and visualize interactions found in your ANOVA models.", style = "color:#003399")
+            strong("This tab provides an interactive approach to explore complex interactions in your dataset using decision trees. Decision trees can help confirm and visualise interactions found in your ANOVA models.", style = "color:#003399")
           ),
           tags$hr(),
           tags$p(
@@ -564,7 +564,7 @@ ui <- fluidPage(
         tags$div(
           style = "text-align: center; width: 100%; padding: 10px;",
           tags$h6(
-            em("Copyright 2025. Support for Quantitative and Qualitative Research. Version 25.01.25")
+            em("Copyright 2026. Support for Quantitative and Qualitative Research. Version 10.08.26")
           )
         )
       )
@@ -1375,111 +1375,295 @@ server <- function(input, output, session) {
     )
   })
 
+  # #-----------------------------------------------------------------------------
+  # # Decision Tree UI
+  # output$tree_outcome_selector <- renderUI({
+  #   req(dataset())
+  #   selectInput("tree_outcome", "Select Outcome Variable",
+  #     choices = names(dataset())[sapply(dataset(), is.numeric)]
+  #   )
+  # })
+  # 
+  # output$tree_factor1_selector <- renderUI({
+  #   req(dataset())
+  #   selectInput("tree_factor1", "Select First Factor",
+  #     choices = names(dataset())[sapply(dataset(), is.factor)]
+  #   )
+  # })
+  # 
+  # output$tree_factor2_selector <- renderUI({
+  #   req(dataset(), input$tree_factor1)
+  #   choices <- names(dataset())[sapply(dataset(), is.factor)]
+  #   choices <- choices[choices != input$tree_factor1]
+  #   selectInput("tree_factor2", "Select Second Factor", choices = choices)
+  # })
+  # 
+  # output$tree_factor3_selector <- renderUI({
+  #   req(dataset(), input$tree_factor1, input$tree_factor2)
+  #   choices <- names(dataset())[sapply(dataset(), is.factor)]
+  #   choices <- choices[!choices %in% c(input$tree_factor1, input$tree_factor2)]
+  #   selectInput("tree_factor3", "Select Third Factor", choices = choices)
+  # })
+  # 
+  # output$tree_complexity_selector <- renderUI({
+  #   req(dataset())
+  #   radioButtons(
+  #     "tree_complexity_option",
+  #     "Tree display mode:",
+  #     choices = list(
+  #       "Maximum tree complexity" = "zero",
+  #       "ANOVA-guided tree (recommended)" = "pvalue",
+  #       "Only significant interactions" = "significant"
+  #     ),
+  #     selected = "pvalue" # Default selection
+  #   )
+  # })
+  # 
+  # # Tree model to handle three factors
+  # observe({
+  #   # Update the checkbox when three-way model exists
+  #   if (!is.null(threeway_anova_model())) {
+  #     updateCheckboxInput(session, "use_three_factors", value = TRUE)
+  #   }
+  # })
+  # 
+  # tree_model <- eventReactive(input$run_tree, {
+  #   req(input$tree_outcome, input$tree_factor1, input$tree_factor2)
+  #   tree_data <- dataset()
+  # 
+  #   # Determine cp value based on radio button selection
+  #   cp_value <- switch(input$tree_complexity_option,
+  #     "pvalue" = {
+  #       if (input$use_three_factors && !is.null(threeway_anova_model())) {
+  #         summary(threeway_anova_model())[[1]][7, "Pr(>F)"] # Three-way interaction
+  #       } else {
+  #         summary(anova_model())[[1]][3, "Pr(>F)"] # Two-way interaction
+  #       }
+  #     },
+  #     "zero" = 0,
+  #     "significant" = {
+  #       if (input$use_three_factors && !is.null(threeway_anova_model())) {
+  #         pval <- summary(threeway_anova_model())[[1]][7, "Pr(>F)"]
+  #       } else {
+  #         pval <- summary(anova_model())[[1]][3, "Pr(>F)"]
+  #       }
+  #       if (pval < 0.05) {
+  #         pval
+  #       } else {
+  #         showNotification(
+  #           "The highest-order ANOVA interaction is not statistically significant (p-value >= 0.05). No decision tree is displayed under this option.",
+  #           type = "warning",
+  #           duration = 15
+  #         )
+  #         return(NULL)
+  #       }
+  #     }
+  #   )
+  # 
+  #   # Check if cp_value is NULL (from "significant" case with no interactions)
+  #   req(!is.null(cp_value))
+  # 
+  #   # Build formula based on number of factors
+  #   if (input$use_three_factors) {
+  #     req(input$tree_factor3)
+  # 
+  #     tree_formula <- as.formula(paste(
+  #       input$tree_outcome, "~",
+  #       input$tree_factor1, "+",
+  #       input$tree_factor2, "+", input$tree_factor3
+  #     ))
+  #   } else {
+  #     tree_formula <- as.formula(paste(
+  #       input$tree_outcome, "~",
+  #       input$tree_factor1, "+", input$tree_factor2
+  #     ))
+  #   }
+  # 
+  #   # Fit the tree model
+  #   tree_model <- rpart(
+  #     tree_formula,
+  #     data = tree_data,
+  #     method = "anova",
+  #     control = rpart.control(cp = cp_value),
+  #     model = TRUE
+  #   )
+  # 
+  #   return(tree_model)
+  # })
+  # 
+
   #-----------------------------------------------------------------------------
   # Decision Tree UI
+  
   output$tree_outcome_selector <- renderUI({
     req(dataset())
-    selectInput("tree_outcome", "Select Outcome Variable",
+    selectInput(
+      "tree_outcome",
+      "Select Outcome Variable",
       choices = names(dataset())[sapply(dataset(), is.numeric)]
     )
   })
-
+  
   output$tree_factor1_selector <- renderUI({
     req(dataset())
-    selectInput("tree_factor1", "Select First Factor",
+    selectInput(
+      "tree_factor1",
+      "Select First Factor",
       choices = names(dataset())[sapply(dataset(), is.factor)]
     )
   })
-
+  
   output$tree_factor2_selector <- renderUI({
     req(dataset(), input$tree_factor1)
+    
     choices <- names(dataset())[sapply(dataset(), is.factor)]
     choices <- choices[choices != input$tree_factor1]
-    selectInput("tree_factor2", "Select Second Factor", choices = choices)
-  })
-
-  output$tree_factor3_selector <- renderUI({
-    req(dataset(), input$tree_factor1, input$tree_factor2)
-    choices <- names(dataset())[sapply(dataset(), is.factor)]
-    choices <- choices[!choices %in% c(input$tree_factor1, input$tree_factor2)]
-    selectInput("tree_factor3", "Select Third Factor", choices = choices)
-  })
-
-  output$tree_complexity_selector <- renderUI({
-    req(dataset())
-    radioButtons(
-      "tree_complexity_option",
-      "Show:",
-      choices = list(
-        "All possible interactions" = "zero",
-        "Model interactions" = "pvalue",
-        "Significant omnibus interactions" = "significant"
-      ),
-      selected = "zero" # Default selection
+    
+    selectInput(
+      "tree_factor2",
+      "Select Second Factor",
+      choices = choices
     )
   })
-
-  # Tree model to handle three factors
+  
+  output$tree_factor3_selector <- renderUI({
+    req(dataset(), input$tree_factor1, input$tree_factor2)
+    
+    choices <- names(dataset())[sapply(dataset(), is.factor)]
+    choices <- choices[
+      !choices %in% c(input$tree_factor1, input$tree_factor2)
+    ]
+    
+    selectInput(
+      "tree_factor3",
+      "Select Third Factor",
+      choices = choices
+    )
+  })
+  
+  output$tree_complexity_selector <- renderUI({
+    req(dataset())
+    
+    radioButtons(
+      "tree_complexity_option",
+      "Tree display mode:",
+      choices = list(
+        "Maximum tree complexity" = "zero",
+        "ANOVA-guided tree (recommended)" = "pvalue"
+      ),
+      selected = "pvalue"
+    )
+  })
+  
+  # Automatically include third factor when a three-way ANOVA model exists
   observe({
-    # Update the checkbox when three-way model exists
     if (!is.null(threeway_anova_model())) {
-      updateCheckboxInput(session, "use_three_factors", value = TRUE)
+      updateCheckboxInput(
+        session,
+        "use_three_factors",
+        value = TRUE
+      )
     }
   })
-
+  
+  #-----------------------------------------------------------------------------
+  # Decision Tree Model
+  
   tree_model <- eventReactive(input$run_tree, {
-    req(input$tree_outcome, input$tree_factor1, input$tree_factor2)
+    
+    req(
+      input$tree_outcome,
+      input$tree_factor1,
+      input$tree_factor2
+    )
+    
     tree_data <- dataset()
-
-    # Determine cp value based on radio button selection
-    cp_value <- switch(input$tree_complexity_option,
-      "pvalue" = {
-        if (input$use_three_factors && !is.null(threeway_anova_model())) {
-          summary(threeway_anova_model())[[1]][7, "Pr(>F)"] # Three-way interaction
-        } else {
-          summary(anova_model())[[1]][3, "Pr(>F)"] # Two-way interaction
-        }
-      },
+    
+    # Determine tree complexity according to selected display mode
+    cp_value <- switch(
+      input$tree_complexity_option,
+      
+      # Maximum tree complexity: allow the tree to grow without
+      # ANOVA-guided pruning
       "zero" = 0,
-      "significant" = {
-        if (input$use_three_factors && !is.null(threeway_anova_model())) {
-          pval <- summary(threeway_anova_model())[[1]][7, "Pr(>F)"]
+      
+      # ANOVA-guided tree:
+      # use the omnibus p-value of the highest-order interaction as CP
+      "pvalue" = {
+        
+        if (
+          input$use_three_factors &&
+          !is.null(threeway_anova_model())
+        ) {
+          
+          # Highest-order interaction = three-way interaction
+          pval <- summary(
+            threeway_anova_model()
+          )[[1]][7, "Pr(>F)"]
+          
         } else {
-          pval <- summary(anova_model())[[1]][3, "Pr(>F)"]
+          
+          # Highest-order interaction = two-way interaction
+          pval <- summary(
+            anova_model()
+          )[[1]][3, "Pr(>F)"]
         }
-        if (pval < 0.05) {
-          pval
-        } else {
+        
+        # Suppress the ANOVA-guided tree when the highest-order
+        # interaction is not statistically significant
+        if (is.na(pval) || pval >= 0.05) {
+          
           showNotification(
-            "No significant interactions found (p-value > 0.05). Showing no tree nor summary.",
+            paste0(
+              "The highest-order ANOVA interaction is not statistically ",
+              "significant (p-value >= 0.05). ",
+              "The ANOVA-guided decision tree is therefore not displayed."
+            ),
             type = "warning",
             duration = 15
           )
+          
           return(NULL)
         }
+        
+        pval
       }
     )
-
-    # Check if cp_value is NULL (from "significant" case with no interactions)
+    
+    # Stop tree construction when ANOVA-guided mode returns NULL
     req(!is.null(cp_value))
-
-    # Build formula based on number of factors
+    
+    # Build tree formula according to number of factors
     if (input$use_three_factors) {
+      
       req(input$tree_factor3)
-
-      tree_formula <- as.formula(paste(
-        input$tree_outcome, "~",
-        input$tree_factor1, "+",
-        input$tree_factor2, "+", input$tree_factor3
-      ))
+      
+      tree_formula <- as.formula(
+        paste(
+          input$tree_outcome,
+          "~",
+          input$tree_factor1,
+          "+",
+          input$tree_factor2,
+          "+",
+          input$tree_factor3
+        )
+      )
+      
     } else {
-      tree_formula <- as.formula(paste(
-        input$tree_outcome, "~",
-        input$tree_factor1, "+", input$tree_factor2
-      ))
+      
+      tree_formula <- as.formula(
+        paste(
+          input$tree_outcome,
+          "~",
+          input$tree_factor1,
+          "+",
+          input$tree_factor2
+        )
+      )
     }
-
-    # Fit the tree model
+    
+    # Fit regression tree
     tree_model <- rpart(
       tree_formula,
       data = tree_data,
@@ -1487,11 +1671,11 @@ server <- function(input, output, session) {
       control = rpart.control(cp = cp_value),
       model = TRUE
     )
-
+    
     return(tree_model)
   })
-
-
+  
+  
   # Decision tree plot
   tree_plot <- reactive({
     req(tree_model())
@@ -1935,10 +2119,10 @@ server <- function(input, output, session) {
           "## Decision Tree Summary",
           "",
           "Decision trees complement ANOVA by identifying interaction effects and hierarchical relationships in the data. ",
-          "The following sections visualize the decision tree model and its key insights.",
+          "The following sections visualise the decision tree model and its key insights.",
           "",
           "### Decision Tree Plot",
-          "The decision tree provides an intuitive visualization of how different predictors influence the outcome variable.",
+          "The decision tree provides an intuitive visualisation of how different predictors influence the outcome variable.",
           "",
           "```{r setup-tree, echo=FALSE}",
           "# Define node formatting function",
@@ -2025,10 +2209,10 @@ server <- function(input, output, session) {
           "## Decision Tree Summary",
           "",
           "Decision trees complement ANOVA by identifying interaction effects and hierarchical relationships in the data. ",
-          "The following sections visualize the decision tree model and its key insights.",
+          "The following sections visualise the decision tree model and its key insights.",
           "",
           "### Decision Tree Plot",
-          "The decision tree provides an intuitive visualization of how different predictors influence the outcome variable.",
+          "The decision tree provides an intuitive visualisation of how different predictors influence the outcome variable.",
           "",
           "```{r setup-tree, echo=FALSE}",
           "# Define node formatting function",
